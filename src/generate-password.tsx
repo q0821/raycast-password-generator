@@ -31,7 +31,7 @@ const UNAMBIGUOUS =
   "!@#$%&*-_=+?";
 
 // Passphrase 的單字數（EFF short wordlist 每字約 10.34 bits）
-const PASSPHRASE_WORD_COUNT = 5;
+const PASSPHRASE_WORD_COUNT = 6;
 
 // ---------- 生成邏輯（皆使用 crypto.randomInt，密碼學安全） ----------
 function pick(charset: string): string {

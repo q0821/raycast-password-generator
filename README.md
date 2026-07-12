@@ -6,7 +6,7 @@
 
 - 一次生成五種風格：高強度（含符號）、無易混淆字元、純英數、Passphrase、數字 PIN
 - 每組密碼附熵值（bits）強度標籤，熵值按實際生成方式計算，不灌水
-- Passphrase 使用 [EFF Short Wordlist](https://www.eff.org/dice)（1296 字），5 個單字約 58 bits
+- Passphrase 使用 [EFF Short Wordlist](https://www.eff.org/dice)（1296 字），6 個單字約 69 bits
 - `Enter` 複製（concealed 模式，不進剪貼簿歷史）、`⌘Enter` 直接貼上、`⌘R` 全部重新生成
 - 亂數來源為 Node.js 的 `crypto.randomInt`，密碼學安全（非 `Math.random`）
 
