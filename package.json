@@ -1,0 +1,51 @@
+{
+  "$schema": "https://www.raycast.com/schemas/extension.json",
+  "name": "password-generator",
+  "title": "Password Generator",
+  "description": "隨機生成安全密碼，一鍵複製或貼上",
+  "icon": "icon.png",
+  "author": "jackieyeh",
+  "license": "MIT",
+  "commands": [
+    {
+      "name": "generate-password",
+      "title": "Generate Password",
+      "description": "一次生成多種風格的隨機安全密碼",
+      "mode": "view"
+    }
+  ],
+  "preferences": [
+    {
+      "name": "defaultLength",
+      "title": "預設密碼長度",
+      "description": "高強度與純英數密碼的預設長度",
+      "type": "textfield",
+      "default": "16",
+      "required": false
+    },
+    {
+      "name": "pinLength",
+      "title": "PIN 長度",
+      "description": "數字 PIN 的位數",
+      "type": "textfield",
+      "default": "6",
+      "required": false
+    }
+  ],
+  "dependencies": {
+    "@raycast/api": "^1.90.0"
+  },
+  "devDependencies": {
+    "@raycast/eslint-config": "^1.0.11",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.2.17",
+    "eslint": "^8.57.0",
+    "typescript": "^5.5.0"
+  },
+  "scripts": {
+    "build": "ray build -e dist",
+    "dev": "ray develop",
+    "lint": "ray lint",
+    "publish": "npx @raycast/api@latest publish"
+  }
+}
