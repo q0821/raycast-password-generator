@@ -18,7 +18,7 @@
     {
       "name": "defaultLength",
       "title": "預設密碼長度",
-      "description": "高強度與純英數密碼的預設長度",
+      "description": "高強度、無易混淆字元及純英數密碼的預設長度",
       "type": "textfield",
       "default": "16",
       "required": false

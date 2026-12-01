@@ -32,6 +32,8 @@ const UNAMBIGUOUS =
 
 // Passphrase 的單字數（EFF short wordlist 每字約 10.34 bits）
 const PASSPHRASE_WORD_COUNT = 6;
+const MIN_PASSWORD_LENGTH = 8;
+const MAX_PASSWORD_LENGTH = 64;
 
 // ---------- 生成邏輯（皆使用 crypto.randomInt，密碼學安全） ----------
 function pick(charset: string): string {
@@ -106,18 +108,16 @@ interface PasswordItem {
   bits: number;
 }
 
-function buildItems(defaultLength: number, pinLength: number): PasswordItem[] {
-  const strong = generateStrong(defaultLength);
-  const alnum = generateAlphanumeric(defaultLength);
-  const unamb = generateUnambiguous(defaultLength);
-  const pin = generatePin(pinLength);
-  const phrase = generatePassphrase();
+function buildPasswordItems(length: number): PasswordItem[] {
+  const strong = generateStrong(length);
+  const alnum = generateAlphanumeric(length);
+  const unamb = generateUnambiguous(length);
 
   return [
     {
       id: "strong",
       title: strong,
-      subtitle: `高強度（含符號，${defaultLength} 字元）`,
+      subtitle: `高強度（含符號，${length} 字元）`,
       password: strong,
       icon: Icon.Lock,
       bits: entropyBits(strong, (LOWER + UPPER + DIGITS + SYMBOLS).length),
@@ -138,6 +138,14 @@ function buildItems(defaultLength: number, pinLength: number): PasswordItem[] {
       icon: Icon.Text,
       bits: entropyBits(alnum, (LOWER + UPPER + DIGITS).length),
     },
+  ];
+}
+
+function buildPassphraseAndPinItems(pinLength: number): PasswordItem[] {
+  const phrase = generatePassphrase();
+  const pin = generatePin(pinLength);
+
+  return [
     {
       id: "passphrase",
       title: phrase,
@@ -160,60 +168,103 @@ function buildItems(defaultLength: number, pinLength: number): PasswordItem[] {
 // ---------- UI ----------
 export default function Command() {
   const prefs = getPreferenceValues<Preferences>();
-  const defaultLength = clamp(parseInt(prefs.defaultLength, 10) || 16, 8, 64);
+  const defaultLength = clamp(
+    parseInt(prefs.defaultLength, 10) || 16,
+    MIN_PASSWORD_LENGTH,
+    MAX_PASSWORD_LENGTH,
+  );
   const pinLength = clamp(parseInt(prefs.pinLength, 10) || 6, 4, 12);
 
-  const [items, setItems] = useState<PasswordItem[]>(() =>
-    buildItems(defaultLength, pinLength),
+  const [passwords, setPasswords] = useState(() => ({
+    length: defaultLength,
+    items: buildPasswordItems(defaultLength),
+  }));
+  const [hasInvalidLength, setHasInvalidLength] = useState(false);
+  const [passphraseAndPin, setPassphraseAndPin] = useState(() =>
+    buildPassphraseAndPinItems(pinLength),
+  );
+
+  const changeLength = useCallback(
+    (text: string) => {
+      const length = parseLength(text, defaultLength);
+      setHasInvalidLength(length === null);
+      if (length !== null) {
+        setPasswords({ length, items: buildPasswordItems(length) });
+      }
+    },
+    [defaultLength],
   );
 
   const regenerate = useCallback(() => {
-    setItems(buildItems(defaultLength, pinLength));
-  }, [defaultLength, pinLength]);
+    setPasswords({
+      length: passwords.length,
+      items: buildPasswordItems(passwords.length),
+    });
+    setPassphraseAndPin(buildPassphraseAndPinItems(pinLength));
+  }, [passwords.length, pinLength]);
+
+  const items = [...passwords.items, ...passphraseAndPin];
 
   return (
-    // filtering=false：item 標題是隨機密碼，拿輸入文字過濾只會把項目全部濾掉
     <List
       filtering={false}
-      searchBarPlaceholder="選一組密碼，Enter 複製 / ⌘Enter 貼上 / ⌘R 重新生成"
+      throttle={false}
+      onSearchTextChange={changeLength}
+      searchBarPlaceholder={`輸入密碼長度（${MIN_PASSWORD_LENGTH} 到 ${MAX_PASSWORD_LENGTH} 碼），留空用預設 ${defaultLength} 碼`}
     >
-      {items.map((item) => {
-        const tag = strengthTag(item.bits);
-        return (
-          <List.Item
-            key={item.id}
-            icon={item.icon}
-            title={item.title}
-            subtitle={item.subtitle}
-            accessories={[{ tag: { value: tag.value, color: tag.color } }]}
-            actions={
-              <ActionPanel>
-                <Action
-                  title="複製到剪貼簿"
-                  icon={Icon.Clipboard}
-                  onAction={async () => {
-                    // concealed：不會留在剪貼簿歷史工具中（支援的 App 會遵守）
-                    await Clipboard.copy(item.password, { concealed: true });
-                    await showHUD("已複製 ✓");
-                  }}
-                />
-                <Action.Paste
-                  title="貼到最前面的 App"
-                  content={item.password}
-                />
-                <Action
-                  title="重新生成"
-                  icon={Icon.ArrowClockwise}
-                  shortcut={{ modifiers: ["cmd"], key: "r" }}
-                  onAction={regenerate}
-                />
-              </ActionPanel>
-            }
-          />
-        );
-      })}
+      {hasInvalidLength ? (
+        <List.EmptyView
+          title={`請輸入 ${MIN_PASSWORD_LENGTH} 到 ${MAX_PASSWORD_LENGTH} 的整數`}
+        />
+      ) : (
+        items.map((item) => {
+          const tag = strengthTag(item.bits);
+          return (
+            <List.Item
+              key={item.id}
+              icon={item.icon}
+              title={item.title}
+              subtitle={item.subtitle}
+              accessories={[{ tag: { value: tag.value, color: tag.color } }]}
+              actions={
+                <ActionPanel>
+                  <Action
+                    title="複製到剪貼簿"
+                    icon={Icon.Clipboard}
+                    onAction={async () => {
+                      // concealed：不會留在剪貼簿歷史工具中（支援的 App 會遵守）
+                      await Clipboard.copy(item.password, { concealed: true });
+                      await showHUD("已複製 ✓");
+                    }}
+                  />
+                  <Action.Paste
+                    title="貼到最前面的 App"
+                    content={item.password}
+                  />
+                  <Action
+                    title="重新生成"
+                    icon={Icon.ArrowClockwise}
+                    shortcut={{ modifiers: ["cmd"], key: "r" }}
+                    onAction={regenerate}
+                  />
+                </ActionPanel>
+              }
+            />
+          );
+        })
+      )}
     </List>
   );
+}
+
+function parseLength(text: string, defaultLength: number): number | null {
+  const input = text.trim();
+  if (input === "") return defaultLength;
+  if (!/^\d+$/.test(input)) return null;
+
+  const length = Number(input);
+  if (length < MIN_PASSWORD_LENGTH || length > MAX_PASSWORD_LENGTH) return null;
+  return length;
 }
 
 function clamp(n: number, min: number, max: number): number {

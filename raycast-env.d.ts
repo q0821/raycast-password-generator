@@ -8,7 +8,7 @@
 /* eslint-disable @typescript-eslint/ban-types */
 
 type ExtensionPreferences = {
-  /** 預設密碼長度 - 高強度與純英數密碼的預設長度 */
+  /** 預設密碼長度 - 高強度、無易混淆字元及純英數密碼的預設長度 */
   "defaultLength": string,
   /** PIN 長度 - 數字 PIN 的位數 */
   "pinLength": string
